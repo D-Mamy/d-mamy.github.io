@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { MapPin, MessageCircle, Search, ShoppingBag, Star, X } from 'lucide-react';
 import { CURRENCIES, formatMoney, haversineKm, type CurrencyCode } from '../data/sukabumi';
 import type { AppSettings, Merchant, Product, Review } from '../types/app';
+import { SmartImage } from './SmartImage';
 
 interface MarketplaceSectionProps {
   products: Product[];
@@ -234,7 +235,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
               >
                 <div className="aspect-[4/3] bg-neutral-100 overflow-hidden">
                   {product.imageUrl && !imgErrors[product.id] ? (
-                    <img
+                    <SmartImage
                       src={product.imageUrl}
                       alt={product.title}
                       referrerPolicy="no-referrer"
@@ -334,7 +335,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2">
               <div className="aspect-[4/3] md:aspect-auto bg-neutral-100">
                 {selectedProduct.imageUrl && !imgErrors[selectedProduct.id] ? (
-                  <img
+                  <SmartImage
                     src={selectedProduct.imageUrl}
                     alt={selectedProduct.title}
                     referrerPolicy="no-referrer"

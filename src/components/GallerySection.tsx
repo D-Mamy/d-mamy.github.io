@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Camera, Heart, ImagePlus, Pencil, Sparkles, Trash2, X } from 'lucide-react';
 import type { GalleryCategory, GalleryItem, MembershipStatus } from '../types/app';
 import { compressAndUploadImage } from '../utils/imageUpload';
+import { SmartImage } from './SmartImage';
 
 interface GallerySectionProps {
   items: GalleryItem[];
@@ -271,7 +272,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
               className="group bg-white border border-neutral-200 rounded-2xl overflow-hidden flex flex-col cursor-pointer hover:border-[#6D438E]/40 transition-colors"
             >
               <div className="aspect-[4/3] bg-neutral-100 overflow-hidden">
-                <img
+                <SmartImage
                   src={item.imageUrl}
                   alt={item.title}
                   referrerPolicy="no-referrer"
@@ -380,7 +381,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="aspect-[4/3] bg-neutral-100">
-              <img
+              <SmartImage
                 src={activeItem.imageUrl}
                 alt={activeItem.title}
                 referrerPolicy="no-referrer"
@@ -499,7 +500,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
                   className="hidden"
                 />
                 {imageUrl ? (
-                  <img
+                  <SmartImage
                     src={imageUrl}
                     alt="Preview karya"
                     className="max-h-48 rounded-lg object-cover"

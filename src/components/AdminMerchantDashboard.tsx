@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { SmartImage } from './SmartImage';
 import {
   AlertTriangle,
   BarChart3,
@@ -958,7 +959,7 @@ export const AdminMerchantDashboard: React.FC<AdminMerchantDashboardProps> = ({
                     <div key={p.id} className="py-3.5 flex items-center justify-between gap-4">
                       <div className="flex items-center gap-3 min-w-0">
                         {p.imageUrl && (
-                          <img
+                          <SmartImage
                             src={p.imageUrl}
                             alt={p.title}
                             referrerPolicy="no-referrer"
@@ -1042,7 +1043,7 @@ export const AdminMerchantDashboard: React.FC<AdminMerchantDashboardProps> = ({
                 className="hidden"
               />
               {newProdImageUrl ? (
-                <img
+                <SmartImage
                   src={newProdImageUrl}
                   alt="Preview produk"
                   className="w-12 h-12 rounded-lg object-cover shrink-0"

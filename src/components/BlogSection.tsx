@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BookOpen, ImagePlus, Pencil, PenSquare, Plus, Trash2, X } from 'lucide-react';
 import type { BlogCategory, BlogPost, MembershipStatus } from '../types/app';
 import { compressAndUploadImage } from '../utils/imageUpload';
+import { SmartImage } from './SmartImage';
 
 interface BlogSectionProps {
   posts: BlogPost[];
@@ -287,7 +288,7 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
               >
                 <div className="aspect-[4/3] bg-neutral-100 overflow-hidden">
                   {post.coverImage && !hasImgError ? (
-                    <img
+                    <SmartImage
                       src={post.coverImage}
                       alt={post.title}
                       referrerPolicy="no-referrer"
@@ -403,7 +404,7 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
           >
             {activePost.coverImage && (
               <div className="aspect-[16/9] bg-neutral-100">
-                <img
+                <SmartImage
                   src={activePost.coverImage}
                   alt={activePost.title}
                   referrerPolicy="no-referrer"
@@ -439,7 +440,7 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
                   if (imgMatch) {
                     return (
                       <figure key={idx} className="my-3">
-                        <img
+                        <SmartImage
                           src={imgMatch[2]}
                           alt={imgMatch[1] || activePost.title}
                           referrerPolicy="no-referrer"
@@ -566,7 +567,7 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
                   className="hidden"
                 />
                 {coverImage ? (
-                  <img
+                  <SmartImage
                     src={coverImage}
                     alt="Preview foto sampul"
                     className="w-16 h-16 rounded-lg object-cover border border-neutral-200 shrink-0"
