@@ -4,6 +4,7 @@ import {
   getRedirectResult,
   onAuthStateChanged,
   sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
@@ -247,6 +248,23 @@ export default function App() {
       }
     } catch (err) {
       setAuthMessage(err instanceof Error ? err.message : 'Gagal masuk dengan Email.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    setAuthMessage(null);
+    if (!authEmail.trim()) {
+      setAuthMessage('Masukkan alamat email terlebih dahulu untuk mengirim link buat/reset password.');
+      return;
+    }
+    setAuthBusy(true);
+    try {
+      await sendPasswordResetEmail(auth, authEmail.trim());
+      showToast('Link buat/reset password sudah dikirim ke email Anda (cek Inbox/Spam).');
+    } catch (err) {
+      setAuthMessage(err instanceof Error ? err.message : 'Gagal mengirim email reset password.');
     } finally {
       setAuthBusy(false);
     }
@@ -1349,6 +1367,16 @@ export default function App() {
               >
                 {authBusy ? 'Memproses...' : authMode === 'login' ? 'Masuk dengan Email' : 'Daftar Sekarang'}
               </button>
+              {authMode === 'login' && (
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={handleResetPassword}
+                  className="w-full py-1.5 text-xs font-medium text-[#6D438E] hover:underline"
+                >
+                  Lupa / Buat Password untuk Akun Google?
+                </button>
+              )}
             </form>
 
             <div className="relative flex py-1 items-center">
