@@ -24,6 +24,7 @@ jobs:
       - name: Add Capacitor Android & sync
         run: |
           npx cap add android
+          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#6D438E' --splashBackgroundColor '#FAF8FB'
           npx cap sync android
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
