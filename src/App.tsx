@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
+import { getRedirectResult, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
 import { ArrowRight, Camera, LogIn, LogOut, Shield, UserCheck } from 'lucide-react';
 import { ADMIN_EMAIL, auth, googleProvider, testFirestoreConnection } from './firebase';
 import { DMAMY_LOGO, SUKABUMI_CENTER, SUKABUMI_LOCATIONS, type CurrencyCode } from './data/sukabumi';
@@ -170,6 +170,12 @@ export default function App() {
       setActiveTab('beranda');
     }
   }, [activeTab, settings, isAdmin]);
+
+  useEffect(() => {
+    getRedirectResult(auth).catch((err) => {
+      if (err instanceof Error) setAuthMessage(err.message);
+    });
+  }, []);
 
   const handleSignIn = async () => {
     setAuthMessage(null);
