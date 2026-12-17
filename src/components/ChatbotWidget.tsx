@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MessageSquare, Send, X } from 'lucide-react';
+import { MessageCircle, MessageSquare, Send, X } from 'lucide-react';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -11,150 +11,154 @@ interface ChatbotWidgetProps {
   maxRadiusKm: number;
 }
 
+const ADMIN_WHATSAPP = '6285210494548';
+
+const FAQ_ANSWERS: { label: string; reply: string }[] = [
+  {
+    label: 'Cara gabung anggota & pamer karya',
+    reply:
+      'Klik tombol "Masuk" di kanan atas menggunakan akun Google, lalu daftar sebagai anggota komunitas. Setelah disetujui Admin, Anda bisa menulis artikel blog, pamer karya di Galeri, dan membuka toko rajut sendiri!',
+  },
+  {
+    label: 'Wilayah & radius 25 km Sukabumi',
+    reply:
+      'Komunitas & Marketplace D\'mamy mencakup seluruh Kota Sukabumi (7 kecamatan) dan Kabupaten Sukabumi dalam radius maksimal 25 km dari Alun-Alun Kota Sukabumi.',
+  },
+  {
+    label: 'Cara pesan & Custom Pre-Order',
+    reply:
+      'Pilih produk di Katalog, atur jumlah & catatan custom (warna/ukuran) di keranjang, lalu pilih Pickup atau Kurir Lokal. Anda juga bisa langsung chat Admin/Penjual via WhatsApp.',
+  },
+];
+
 export const ChatbotWidget: React.FC<ChatbotWidgetProps> = ({
   selectedKecamatan,
   maxRadiusKm,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: "Halo sahabat rajut! Saya Ceu Mamy, asisten 24/7 Komunitas D'mamy Crochet. Mau tanya seputar pola rajut, ukuran hakpen, pilihan benang, atau kegiatan komunitas?",
+      text: "Halo sahabat rajut! Pilih pertanyaan cepat di bawah atau ketik pesan untuk langsung chat Admin D'mamy via WhatsApp.",
     },
   ]);
 
-  const sendMessage = async (textToSend: string) => {
-    if (!textToSend.trim() || loading) return;
-    const userMsg: ChatMessage = { role: 'user', text: textToSend.trim() };
-    const updated = [...messages, userMsg];
-    setMessages(updated);
-    setInput('');
-    setLoading(true);
+  const handleQuickFaq = (label: string, reply: string) => {
+    setMessages((prev) => [...prev, { role: 'user', text: label }, { role: 'assistant', text: reply }]);
+  };
 
-    try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: userMsg.text,
-          history: updated.slice(-6),
-          context: { selectedKecamatan, maxRadiusKm },
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setMessages((prev) => [
-          ...prev,
-          { role: 'assistant', text: data.error || 'Maaf, asisten sedang sibuk. Coba sesaat lagi.' },
-        ]);
-      } else {
-        setMessages((prev) => [...prev, { role: 'assistant', text: data.reply }]);
-      }
-    } catch {
+  const openWhatsApp = (customText?: string) => {
+    const text = (customText || input).trim() ||
+      `Halo Admin D'mamy Crochet, saya ingin bertanya (Area: ${selectedKecamatan}, Radius: ${maxRadiusKm} km).`;
+    const url = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    if (customText === undefined && input.trim()) {
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', text: 'Koneksi ke server asisten terputus. Periksa jaringan Anda.' },
+        { role: 'user', text: input.trim() },
+        { role: 'assistant', text: 'Mengarahkan ke WhatsApp Admin D\'mamy (0852-1049-4548)...' },
       ]);
-    } finally {
-      setLoading(false);
+      setInput('');
     }
   };
 
   return (
-    <>
-      {!isOpen && (
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          aria-label="Buka Chatbot CS 24/7"
-          className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-40 min-h-[48px] px-4 py-2.5 rounded-full bg-[#6D438E] text-white shadow-lg hover:bg-[#593575] transition-colors flex items-center gap-2 text-xs sm:text-sm font-medium cursor-pointer"
-        >
-          <MessageSquare className="w-4 h-4" />
-          <span>Tanya Ceu Mamy (24/7)</span>
-        </button>
-      )}
-
-      {isOpen && (
-        <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 w-[calc(100vw-2rem)] max-w-sm bg-white border border-neutral-200 rounded-2xl shadow-xl flex flex-col max-h-[70vh]">
-          <div className="px-4 py-3.5 border-b border-neutral-200 flex items-center justify-between bg-[#6D438E] text-white rounded-t-2xl">
-            <div>
-              <p className="text-sm font-semibold">Ceu Mamy · CS AI 24/7</p>
-            <p className="text-[11px] text-neutral-200">Komunitas D&apos;mamy Crochet</p>
+    <div className="fixed bottom-4 right-4 z-40">
+      {isOpen ? (
+        <div className="w-[330px] sm:w-[370px] bg-white border border-neutral-200 rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[520px]">
+          <div className="bg-[#6D438E] text-white px-4 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <MessageCircle className="w-5 h-5" />
+              <div>
+                <p className="text-sm font-semibold">Tanya Admin D&apos;mamy</p>
+                <p className="text-[11px] text-purple-100">FAQ Instan &amp; Chat WhatsApp</p>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg hover:bg-white/10 cursor-pointer"
+              className="p-1 rounded-lg hover:bg-white/15"
+              aria-label="Tutup chat"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="p-4 flex-1 overflow-y-auto space-y-3 bg-[#FAF8FB]">
+          <div className="p-3 space-y-2.5 overflow-y-auto flex-1 bg-[#FAF8FB] text-xs">
             {messages.map((m, idx) => (
               <div
                 key={idx}
-                className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                className={`p-2.5 rounded-xl max-w-[88%] whitespace-pre-line leading-relaxed ${
+                  m.role === 'user'
+                    ? 'ml-auto bg-[#6D438E] text-white'
+                    : 'bg-white border border-neutral-200 text-neutral-800'
+                }`}
               >
-                <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
-                    m.role === 'user'
-                      ? 'bg-[#6D438E] text-white'
-                      : 'bg-white border border-neutral-200 text-[#1A1421]'
-                  }`}
-                >
-                  {m.text}
-                </div>
+                {m.text}
               </div>
             ))}
-            {loading && (
-              <div className="text-xs text-neutral-500">Ceu Mamy sedang mengetik...</div>
-            )}
+
+            <div className="pt-1 space-y-1.5">
+              <p className="text-[11px] font-medium text-neutral-500">Pertanyaan cepat:</p>
+              <div className="flex flex-wrap gap-1.5">
+                {FAQ_ANSWERS.map((faq) => (
+                  <button
+                    key={faq.label}
+                    type="button"
+                    onClick={() => handleQuickFaq(faq.label, faq.reply)}
+                    className="text-[11px] px-2.5 py-1 rounded-full bg-white border border-[#6D438E]/30 text-[#6D438E] hover:bg-[#F5EFF9] text-left"
+                  >
+                    {faq.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div className="px-3 pt-2 pb-1 border-t border-neutral-100 flex gap-1.5 overflow-x-auto bg-white">
-            {[
-              'Hakpen untuk benang katun?',
-              'Tips pola tas rajut',
-              'Cara upload karya di galeri',
-            ].map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => sendMessage(q)}
-                className="px-2.5 py-1 rounded-lg bg-neutral-100 text-[11px] text-neutral-700 hover:bg-neutral-200 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendMessage(input);
-            }}
-            className="p-3 border-t border-neutral-200 flex items-center gap-2 bg-white rounded-b-2xl"
-          >
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Tulis pertanyaan Anda..."
-              className="flex-1 min-h-[40px] px-3 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#6D438E]"
-            />
-            <button
-              type="submit"
-              disabled={loading || !input.trim()}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg bg-[#6D438E] text-white disabled:opacity-50 cursor-pointer"
+          <div className="p-2.5 border-t border-neutral-200 bg-white space-y-2">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                openWhatsApp();
+              }}
+              className="flex items-center gap-1.5"
             >
-              <Send className="w-4 h-4" />
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ketik pesan ke WhatsApp Admin..."
+                className="flex-1 text-xs px-3 py-2 border border-neutral-200 rounded-xl focus:outline-none focus:border-[#6D438E]"
+              />
+              <button
+                type="submit"
+                className="p-2 rounded-xl bg-[#25D366] text-white hover:bg-[#1ebe5d]"
+                title="Kirim ke WhatsApp"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
+            <button
+              type="button"
+              onClick={() => openWhatsApp("Halo Admin D'mamy Crochet, saya butuh bantuan.")}
+              className="w-full py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+            >
+              <MessageCircle className="w-4 h-4" />
+              Chat Langsung WhatsApp (0852-1049-4548)
             </button>
-          </form>
+          </div>
         </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          className="flex items-center gap-2 px-4 py-3 rounded-full bg-[#6D438E] text-white shadow-lg hover:bg-[#5b3678] transition-colors text-xs font-semibold"
+        >
+          <MessageSquare className="w-4 h-4" />
+          <span>Chat Admin</span>
+        </button>
       )}
-    </>
+    </div>
   );
 };
