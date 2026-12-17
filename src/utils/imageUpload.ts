@@ -1,6 +1,9 @@
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { auth, db } from '../firebase';
+
 export async function compressAndUploadImage(
   file: File,
-  _folder: 'gallery' | 'logos' | 'posts' | 'products',
+  folder: 'gallery' | 'logos' | 'posts' | 'products',
   maxDimension = 1000
 ): Promise<string> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -35,6 +38,19 @@ export async function compressAndUploadImage(
     reader.readAsDataURL(file);
   });
 
-  // Return compressed Data URL directly so images work on GitHub Pages, Capacitor APK, and local dev
-  return dataUrl;
+  // Save image in Firestore /media/{id} and return short /api/media/{id} (<500 chars to satisfy firestore.rules)
+  const currentUser = auth.currentUser;
+  if (currentUser && currentUser.emailVerified && dataUrl.length <= 680000) {
+    const mediaId = `med_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    await setDoc(doc(db, 'media', mediaId), {
+      id: mediaId,
+      ownerId: currentUser.uid,
+      folder,
+      dataUrl,
+      createdAt: serverTimestamp(),
+    });
+    return `/api/media/${mediaId}`;
+  }
+
+  throw new Error('Silakan login terlebih dahulu atau gunakan gambar berukuran lebih kecil.');
 }
