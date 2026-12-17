@@ -1,0 +1,542 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'jonih.jones24@gmail.com'
+      );
+    }
+
+    function isApprovedMember() {
+      return isAdmin() || (
+        isVerifiedUser()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.membershipStatus == 'approved'
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAppSettings(data) {
+      return data.keys().hasAll(['id', 'enableMarketplace', 'enableMultiUmkmPhase2', 'enableGeoRadius25km', 'enableOrdersTracking', 'enableAiChatbot', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'enableMarketplace', 'enableMultiUmkmPhase2', 'enableGeoRadius25km', 'enableOrdersTracking', 'enableAiChatbot', 'updatedAt'])
+        && isValidId(data.id)
+        && data.enableMarketplace is bool
+        && data.enableMultiUmkmPhase2 is bool
+        && data.enableGeoRadius25km is bool
+        && data.enableOrdersTracking is bool
+        && data.enableAiChatbot is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'points', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'phone', 'logoUrl', 'bio', 'role', 'membershipStatus', 'membershipNote', 'kecamatan', 'lat', 'lng', 'points', 'preferredCurrency', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 24))
+        && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 300))
+        && data.role in ['customer', 'merchant', 'admin']
+        && (!('membershipStatus' in data) || data.membershipStatus in ['unregistered', 'pending', 'approved', 'rejected'])
+        && (!('membershipNote' in data) || (data.membershipNote is string && data.membershipNote.size() <= 300))
+        && (!('kecamatan' in data) || (data.kecamatan is string && data.kecamatan.size() <= 80))
+        && (!('lat' in data) || data.lat is number)
+        && (!('lng' in data) || data.lng is number)
+        && data.points is int && data.points >= 0 && data.points <= 10000000
+        && (!('preferredCurrency' in data) || data.preferredCurrency in ['IDR', 'USD', 'SGD', 'MYR'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['id', 'authorId', 'authorName', 'title', 'category', 'imageUrl', 'likesCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'authorId', 'authorName', 'authorLogoUrl', 'title', 'category', 'yarnInfo', 'hookSize', 'caption', 'imageUrl', 'likesCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+        && (!('authorLogoUrl' in data) || (data.authorLogoUrl is string && data.authorLogoUrl.size() <= 500))
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.category in ['Tas Rajut', 'Amigurumi', 'Wearables', 'Home Decor', 'Granny Square', 'Lainnya']
+        && (!('yarnInfo' in data) || (data.yarnInfo is string && data.yarnInfo.size() <= 120))
+        && (!('hookSize' in data) || (data.hookSize is string && data.hookSize.size() <= 40))
+        && (!('caption' in data) || (data.caption is string && data.caption.size() <= 500))
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 500
+        && data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMerchant(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'phase', 'category', 'kecamatan', 'lat', 'lng', 'whatsapp', 'verified', 'commissionRate', 'balanceAvailable', 'totalRevenue', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'logoUrl', 'phase', 'category', 'kecamatan', 'address', 'lat', 'lng', 'whatsapp', 'bio', 'verified', 'commissionRate', 'balanceAvailable', 'totalRevenue', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500))
+        && data.phase in ['fase1_rajut', 'fase2_umkm']
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
+        && data.kecamatan is string && data.kecamatan.size() >= 2 && data.kecamatan.size() <= 80
+        && (!('address' in data) || (data.address is string && data.address.size() <= 240))
+        && data.lat is number && data.lng is number
+        && data.whatsapp is string && data.whatsapp.size() >= 6 && data.whatsapp.size() <= 24
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
+        && data.verified is bool
+        && data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 0.5
+        && data.balanceAvailable is number && data.balanceAvailable >= 0
+        && data.totalRevenue is number && data.totalRevenue >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'merchantId', 'ownerId', 'merchantName', 'title', 'category', 'phase', 'priceIdr', 'stock', 'minStockAlert', 'isCustomPreOrder', 'weightGram', 'kecamatan', 'lat', 'lng', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'merchantId', 'ownerId', 'merchantName', 'title', 'description', 'category', 'phase', 'priceIdr', 'stock', 'minStockAlert', 'isCustomPreOrder', 'preOrderDays', 'weightGram', 'imageUrl', 'kecamatan', 'lat', 'lng', 'ratingAvg', 'reviewCount', 'active', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.merchantId)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.merchantName is string && data.merchantName.size() >= 2 && data.merchantName.size() <= 100
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && (!('description' in data) || (data.description is string && data.description.size() <= 1200))
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
+        && data.phase in ['fase1_rajut', 'fase2_umkm']
+        && data.priceIdr is number && data.priceIdr >= 0
+        && data.stock is int && data.stock >= 0 && data.stock <= 100000
+        && data.minStockAlert is int && data.minStockAlert >= 0 && data.minStockAlert <= 1000
+        && data.isCustomPreOrder is bool
+        && (!('preOrderDays' in data) || (data.preOrderDays is int && data.preOrderDays >= 0 && data.preOrderDays <= 90))
+        && data.weightGram is int && data.weightGram >= 1 && data.weightGram <= 50000
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && data.kecamatan is string && data.kecamatan.size() >= 2 && data.kecamatan.size() <= 80
+        && data.lat is number && data.lng is number
+        && (!('ratingAvg' in data) || (data.ratingAvg is number && data.ratingAvg >= 0 && data.ratingAvg <= 5))
+        && (!('reviewCount' in data) || (data.reviewCount is int && data.reviewCount >= 0))
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll(['id', 'authorId', 'authorName', 'category', 'title', 'excerpt', 'content', 'readMinutes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'authorId', 'authorName', 'authorLogoUrl', 'category', 'title', 'excerpt', 'content', 'coverImage', 'readMinutes', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+        && (!('authorLogoUrl' in data) || (data.authorLogoUrl is string && data.authorLogoUrl.size() <= 500))
+        && data.category in ['Kegiatan', 'Event', 'Tips & Trik', 'Pola', 'Hakpen', 'Benang', 'Cerita Rajut']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+        && data.excerpt is string && data.excerpt.size() >= 2 && data.excerpt.size() <= 300
+        && data.content is string && data.content.size() >= 3 && data.content.size() <= 15000
+        && (!('coverImage' in data) || (data.coverImage is string && data.coverImage.size() <= 500))
+        && data.readMinutes is int && data.readMinutes >= 1 && data.readMinutes <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['id', 'customerId', 'customerName', 'merchantId', 'merchantOwnerId', 'productId', 'productTitle', 'quantity', 'currency', 'subtotalIdr', 'shippingIdr', 'discountIdr', 'pointsUsed', 'totalIdr', 'platformCommissionIdr', 'merchantNetIdr', 'paymentMethod', 'paymentStatus', 'courierName', 'distanceKm', 'orderStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'customerId', 'customerName', 'customerPhone', 'customerAddress', 'merchantId', 'merchantOwnerId', 'merchantName', 'productId', 'productTitle', 'quantity', 'currency', 'subtotalIdr', 'shippingIdr', 'discountIdr', 'pointsUsed', 'totalIdr', 'platformCommissionIdr', 'merchantNetIdr', 'couponCode', 'paymentMethod', 'paymentStatus', 'courierName', 'distanceKm', 'orderStatus', 'customNotes', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 24))
+        && (!('customerAddress' in data) || (data.customerAddress is string && data.customerAddress.size() <= 300))
+        && isValidId(data.merchantId)
+        && data.merchantOwnerId is string && data.merchantOwnerId.size() >= 1 && data.merchantOwnerId.size() <= 128
+        && (!('merchantName' in data) || (data.merchantName is string && data.merchantName.size() <= 100))
+        && isValidId(data.productId)
+        && data.productTitle is string && data.productTitle.size() >= 1 && data.productTitle.size() <= 140
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 500
+        && data.currency in ['IDR', 'USD', 'SGD', 'MYR']
+        && data.subtotalIdr is number && data.subtotalIdr >= 0
+        && data.shippingIdr is number && data.shippingIdr >= 0
+        && data.discountIdr is number && data.discountIdr >= 0
+        && data.pointsUsed is int && data.pointsUsed >= 0
+        && data.totalIdr is number && data.totalIdr >= 0
+        && data.platformCommissionIdr is number && data.platformCommissionIdr >= 0
+        && data.merchantNetIdr is number && data.merchantNetIdr >= 0
+        && (!('couponCode' in data) || (data.couponCode is string && data.couponCode.size() <= 40))
+        && data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 60
+        && data.paymentStatus in ['pending', 'paid', 'refunded']
+        && data.courierName is string && data.courierName.size() >= 1 && data.courierName.size() <= 80
+        && data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 25
+        && data.orderStatus in ['menunggu_pembayaran', 'diproses_rajut', 'siap_kirim', 'dalam_pengiriman', 'selesai', 'dibatalkan']
+        && (!('customNotes' in data) || (data.customNotes is string && data.customNotes.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['id', 'productId', 'merchantId', 'userId', 'userName', 'rating', 'comment', 'createdAt'])
+        && data.keys().hasOnly(['id', 'productId', 'merchantId', 'userId', 'userName', 'rating', 'comment', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.productId)
+        && isValidId(data.merchantId)
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 2 && data.comment.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCoupon(data) {
+      return data.keys().hasAll(['id', 'code', 'discountPercent', 'maxDiscountIdr', 'minOrderIdr', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'code', 'discountPercent', 'maxDiscountIdr', 'minOrderIdr', 'active', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.code is string && data.code.size() >= 3 && data.code.size() <= 32
+        && data.discountPercent is int && data.discountPercent >= 1 && data.discountPercent <= 90
+        && data.maxDiscountIdr is number && data.maxDiscountIdr >= 0
+        && data.minOrderIdr is number && data.minOrderIdr >= 0
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayout(data) {
+      return data.keys().hasAll(['id', 'merchantId', 'ownerId', 'merchantName', 'amountIdr', 'bankName', 'accountNumber', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'merchantId', 'ownerId', 'merchantName', 'amountIdr', 'bankName', 'accountNumber', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.merchantId)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.merchantName is string && data.merchantName.size() >= 2 && data.merchantName.size() <= 100
+        && data.amountIdr is number && data.amountIdr >= 10000
+        && data.bankName is string && data.bankName.size() >= 2 && data.bankName.size() <= 60
+        && data.accountNumber is string && data.accountNumber.size() >= 4 && data.accountNumber.size() <= 40
+        && data.status in ['pending', 'approved', 'paid', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'body', 'type', 'read', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'body', 'type', 'read', 'createdAt'])
+        && isValidId(data.id)
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.body is string && data.body.size() >= 2 && data.body.size() <= 400
+        && data.type in ['order', 'promo', 'stock', 'system']
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMedia(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'dataUrl', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'folder', 'dataUrl', 'createdAt'])
+        && isValidId(data.id)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && (!('folder' in data) || data.folder in ['gallery', 'logos', 'posts', 'products', 'general'])
+        && data.dataUrl is string && data.dataUrl.size() >= 30 && data.dataUrl.size() <= 700000
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Connection health check doc
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Super Admin feature flags (publicly readable, strictly Super Admin writable)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create, update: if isValidId(settingId) && isAdmin()
+        && isValidAppSettings(incoming())
+        && incoming().id == settingId
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // Admins registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Users (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role in ['customer', 'merchant']
+        && (!('membershipStatus' in incoming()) || incoming().membershipStatus == 'unregistered')
+        && incoming().points <= 500
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerifiedUser()
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().points <= existing().points + 500
+            && (!('membershipStatus' in incoming())
+              || (('membershipStatus' in existing()) && incoming().membershipStatus == existing().membershipStatus)
+              || (incoming().membershipStatus == 'pending' && (!('membershipStatus' in existing()) || existing().membershipStatus in ['unregistered', 'rejected'])))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'logoUrl', 'bio', 'membershipStatus', 'membershipNote', 'kecamatan', 'lat', 'lng', 'preferredCurrency', 'points', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Community Gallery (Public showcase; only Super Admin-approved members can upload works)
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isValidId(itemId) && isApprovedMember()
+        && isValidGalleryItem(incoming())
+        && incoming().id == itemId
+        && (isAdmin() || incoming().authorId == request.auth.uid)
+        && incoming().likesCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId) && isVerifiedUser()
+        && isValidGalleryItem(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isApprovedMember() && existing().authorId == request.auth.uid) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && incoming().likesCount == existing().likesCount + 1)
+        );
+      allow delete: if isValidId(itemId) && (isAdmin() || (isApprovedMember() && existing().authorId == request.auth.uid));
+    }
+
+    // Merchants (Public storefront metadata; sensitive commission/balance/verification admin-controlled)
+    match /merchants/{merchantId} {
+      allow get: if isValidId(merchantId);
+      allow list: if true;
+      allow create: if isValidId(merchantId) && isVerifiedUser()
+        && isValidMerchant(incoming())
+        && incoming().id == merchantId
+        && (isAdmin() || (
+          incoming().ownerId == request.auth.uid
+          && incoming().verified == false
+          && incoming().balanceAvailable == 0
+          && incoming().totalRevenue == 0
+        ))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(merchantId) && isVerifiedUser()
+        && isValidMerchant(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'logoUrl', 'category', 'kecamatan', 'address', 'lat', 'lng', 'whatsapp', 'bio', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(merchantId) && isAdmin();
+    }
+
+    // Products (Public catalog; owner or admin edits; customer checkout stock decrement)
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isValidId(productId) && isVerifiedUser()
+        && isValidProduct(incoming())
+        && incoming().id == productId
+        && (isAdmin() || incoming().ownerId == request.auth.uid)
+        && exists(/databases/$(database)/documents/merchants/$(incoming().merchantId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId) && isVerifiedUser()
+        && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().merchantId == existing().merchantId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'priceIdr', 'stock', 'minStockAlert', 'isCustomPreOrder', 'preOrderDays', 'weightGram', 'imageUrl', 'active', 'updatedAt'])
+          ) ||
+          (existing().active == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt'])
+            && incoming().stock >= 0 && incoming().stock < existing().stock
+            && incoming().stock >= existing().stock - 20
+          ) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['ratingAvg', 'reviewCount', 'updatedAt'])
+            && incoming().reviewCount == existing().reviewCount + 1
+          )
+        );
+      allow delete: if isValidId(productId) && (isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid));
+    }
+
+    // Blog Posts (Exclusively approved D'mamy Crochet Community members & Super Admin)
+    match /posts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if true;
+      allow create: if isValidId(postId) && isApprovedMember()
+        && isValidPost(incoming())
+        && incoming().id == postId
+        && (isAdmin() || incoming().authorId == request.auth.uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(postId) && isApprovedMember()
+        && isValidPost(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || existing().authorId == request.auth.uid);
+      allow delete: if isValidId(postId) && (isAdmin() || (isApprovedMember() && existing().authorId == request.auth.uid));
+    }
+
+    // Orders (Strictly scoped to customer, merchant owner, or admin)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (
+        isAdmin() ||
+        existing().customerId == request.auth.uid ||
+        existing().merchantOwnerId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.customerId == request.auth.uid ||
+        resource.data.merchantOwnerId == request.auth.uid
+      );
+      allow create: if isValidId(orderId) && isVerifiedUser()
+        && isValidOrder(incoming())
+        && incoming().id == orderId
+        && incoming().customerId == request.auth.uid
+        && exists(/databases/$(database)/documents/merchants/$(incoming().merchantId))
+        && exists(/databases/$(database)/documents/products/$(incoming().productId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId) && isVerifiedUser()
+        && isValidOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().customerId == existing().customerId
+        && incoming().merchantId == existing().merchantId
+        && incoming().merchantOwnerId == existing().merchantOwnerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().orderStatus != 'selesai' && existing().orderStatus != 'dibatalkan' && (
+            (existing().merchantOwnerId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'paymentStatus', 'updatedAt'])) ||
+            (existing().customerId == request.auth.uid
+              && incoming().orderStatus in ['selesai', 'dibatalkan']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'updatedAt']))
+          ))
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Reviews
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create: if isValidId(reviewId) && isVerifiedUser()
+        && isValidReview(incoming())
+        && incoming().id == reviewId
+        && incoming().userId == request.auth.uid
+        && exists(/databases/$(database)/documents/products/$(incoming().productId))
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(reviewId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+    }
+
+    // Coupons
+    match /coupons/{couponId} {
+      allow get: if isValidId(couponId);
+      allow list: if true;
+      allow create, update, delete: if isValidId(couponId) && isAdmin();
+    }
+
+    // Payouts
+    match /payouts/{payoutId} {
+      allow get: if isValidId(payoutId) && isSignedIn() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.ownerId == request.auth.uid);
+      allow create: if isValidId(payoutId) && isVerifiedUser()
+        && isValidPayout(incoming())
+        && incoming().id == payoutId
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'pending'
+        && exists(/databases/$(database)/documents/merchants/$(incoming().merchantId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(payoutId) && isAdmin()
+        && isValidPayout(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(payoutId) && isAdmin();
+    }
+
+    // Notifications
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() && (isAdmin() || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isValidId(notificationId) && isVerifiedUser()
+        && isValidNotification(incoming())
+        && incoming().id == notificationId
+        && (isAdmin() || incoming().userId == request.auth.uid)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(notificationId) && isVerifiedUser()
+        && isValidNotification(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && (isAdmin() || (existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['read'])));
+      allow delete: if isValidId(notificationId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+    }
+
+    // Persistent Media Uploads (Photos & Member/Merchant Logos)
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if false;
+      allow create: if isValidId(mediaId) && isVerifiedUser()
+        && isValidMedia(incoming())
+        && incoming().id == mediaId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(mediaId) && (isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid));
+    }
+  }
+}

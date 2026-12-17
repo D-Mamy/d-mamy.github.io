@@ -1,0 +1,6 @@
+{
+  "name": "Benang Bumi — Komunitas Rajut & UMKM Sukabumi",
+  "description": "Aplikasi komunitas rajut (crochet) dan marketplace multi-UMKM Sukabumi radius 25 km terpadu dengan blog, kurir lokal, payment gateway multi-currency, dashboard admin, dan chatbot AI 24/7.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

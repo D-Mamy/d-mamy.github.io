@@ -1,0 +1,309 @@
+{
+  "entities": {
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Super Admin feature flags controlling progressive rollout of Marketplace, Multi-UMKM, Geo-Radius, Orders, and AI Chatbot",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "enableMarketplace": { "type": "boolean" },
+        "enableMultiUmkmPhase2": { "type": "boolean" },
+        "enableGeoRadius25km": { "type": "boolean" },
+        "enableOrdersTracking": { "type": "boolean" },
+        "enableAiChatbot": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "enableMarketplace", "enableMultiUmkmPhase2", "enableGeoRadius25km", "enableOrdersTracking", "enableAiChatbot", "updatedAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "D'mamy Crochet community member, merchant, or super admin profile",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "bio": { "type": "string", "maxLength": 300 },
+        "role": { "type": "string", "enum": ["customer", "merchant", "admin"] },
+        "membershipStatus": { "type": "string", "enum": ["unregistered", "pending", "approved", "rejected"] },
+        "membershipNote": { "type": "string", "maxLength": 300 },
+        "kecamatan": { "type": "string", "maxLength": 80 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "points": { "type": "integer" },
+        "preferredCurrency": { "type": "string", "enum": ["IDR", "USD", "SGD", "MYR"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "points", "createdAt", "updatedAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Crochet showcase photo uploaded by D'mamy Crochet community members",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "authorLogoUrl": { "type": "string", "maxLength": 500 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["Tas Rajut", "Amigurumi", "Wearables", "Home Decor", "Granny Square", "Lainnya"] },
+        "yarnInfo": { "type": "string", "maxLength": 120 },
+        "hookSize": { "type": "string", "maxLength": 40 },
+        "caption": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "likesCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorId", "authorName", "title", "category", "imageUrl", "likesCount", "createdAt", "updatedAt"]
+    },
+    "Merchant": {
+      "title": "Merchant",
+      "description": "Community crochet artisan or Phase 2 Sukabumi UMKM store",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "phase": { "type": "string", "enum": ["fase1_rajut", "fase2_umkm"] },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "kecamatan": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 240 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "whatsapp": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "bio": { "type": "string", "maxLength": 500 },
+        "verified": { "type": "boolean" },
+        "commissionRate": { "type": "number" },
+        "balanceAvailable": { "type": "number" },
+        "totalRevenue": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "phase", "category", "kecamatan", "lat", "lng", "whatsapp", "verified", "commissionRate", "balanceAvailable", "totalRevenue", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Marketplace product with stock tracking and Sukabumi geo-coordinates",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "merchantId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "merchantName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "phase": { "type": "string", "enum": ["fase1_rajut", "fase2_umkm"] },
+        "priceIdr": { "type": "number" },
+        "stock": { "type": "integer" },
+        "minStockAlert": { "type": "integer" },
+        "isCustomPreOrder": { "type": "boolean" },
+        "preOrderDays": { "type": "integer" },
+        "weightGram": { "type": "integer" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "kecamatan": { "type": "string", "maxLength": 80 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "ratingAvg": { "type": "number" },
+        "reviewCount": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "merchantId", "ownerId", "merchantName", "title", "category", "phase", "priceIdr", "stock", "minStockAlert", "isCustomPreOrder", "weightGram", "kecamatan", "lat", "lng", "active", "createdAt", "updatedAt"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "D'mamy Crochet community blog article",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "authorLogoUrl": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "enum": ["Kegiatan", "Event", "Tips & Trik", "Pola", "Hakpen", "Benang", "Cerita Rajut"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "excerpt": { "type": "string", "maxLength": 300 },
+        "content": { "type": "string", "minLength": 10, "maxLength": 8000 },
+        "coverImage": { "type": "string", "maxLength": 500 },
+        "readMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorId", "authorName", "category", "title", "excerpt", "content", "readMinutes", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order with multi-currency, local courier, commission split, and tracking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "customerPhone": { "type": "string", "maxLength": 24 },
+        "customerAddress": { "type": "string", "maxLength": 300 },
+        "merchantId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "merchantOwnerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "merchantName": { "type": "string", "maxLength": 100 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productTitle": { "type": "string", "maxLength": 140 },
+        "quantity": { "type": "integer" },
+        "currency": { "type": "string", "enum": ["IDR", "USD", "SGD", "MYR"] },
+        "subtotalIdr": { "type": "number" },
+        "shippingIdr": { "type": "number" },
+        "discountIdr": { "type": "number" },
+        "pointsUsed": { "type": "integer" },
+        "totalIdr": { "type": "number" },
+        "platformCommissionIdr": { "type": "number" },
+        "merchantNetIdr": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 40 },
+        "paymentMethod": { "type": "string", "maxLength": 60 },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid", "refunded"] },
+        "courierName": { "type": "string", "maxLength": 80 },
+        "distanceKm": { "type": "number" },
+        "orderStatus": { "type": "string", "enum": ["menunggu_pembayaran", "diproses_rajut", "siap_kirim", "dalam_pengiriman", "selesai", "dibatalkan"] },
+        "customNotes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "customerId", "customerName", "merchantId", "merchantOwnerId", "productId", "productTitle", "quantity", "currency", "subtotalIdr", "shippingIdr", "discountIdr", "pointsUsed", "totalIdr", "platformCommissionIdr", "merchantNetIdr", "paymentMethod", "paymentStatus", "courierName", "distanceKm", "orderStatus", "createdAt", "updatedAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer review and star rating for a product",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "merchantId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string", "minLength": 2, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "merchantId", "userId", "userName", "rating", "comment", "createdAt"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Marketplace discount coupon",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "code": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "discountPercent": { "type": "integer" },
+        "maxDiscountIdr": { "type": "number" },
+        "minOrderIdr": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "code", "discountPercent", "maxDiscountIdr", "minOrderIdr", "active", "createdAt", "updatedAt"]
+    },
+    "Payout": {
+      "title": "Payout",
+      "description": "Merchant disbursement / payout request",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "merchantId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "merchantName": { "type": "string", "maxLength": 100 },
+        "amountIdr": { "type": "number" },
+        "bankName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "accountNumber": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pending", "approved", "paid", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "merchantId", "ownerId", "merchantName", "amountIdr", "bankName", "accountNumber", "status", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app and push notification record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "type": { "type": "string", "enum": ["order", "promo", "stock", "system"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "body", "type", "read", "createdAt"]
+    },
+    "Media": {
+      "title": "Media",
+      "description": "Persistent compressed photo and logo uploads",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "folder": { "type": "string", "enum": ["gallery", "logos", "posts", "products", "general"] },
+        "dataUrl": { "type": "string", "minLength": 30, "maxLength": 700000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "dataUrl", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Super Admin feature flags controlling menu visibility"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "D'mamy Crochet member profiles, logos, and points"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Super Admin authorization registry"
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Community crochet work gallery photos and member logos"
+    },
+    "/merchants/{merchantId}": {
+      "schema": { "$ref": "#/entities/Merchant" },
+      "description": "Community crochet artisans and Phase 2 Sukabumi UMKM stores"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Marketplace products with stock and geo-coordinates"
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "D'mamy Crochet community blog articles"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Orders with multi-currency totals, local courier, and commission splits"
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Verified customer product reviews"
+    },
+    "/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/Coupon" },
+      "description": "Discount coupons managed by super admin"
+    },
+    "/payouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/Payout" },
+      "description": "Merchant payout requests and settlements"
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User promo and order status notifications"
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/Media" },
+      "description": "Persistent compressed photos and member logos"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.dmamy.app",
+  "appName": "D'Mamy",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
