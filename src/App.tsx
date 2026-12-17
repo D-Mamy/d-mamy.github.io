@@ -71,6 +71,7 @@ import { GeoRadarMap } from './components/GeoRadarMap';
 import { BlogSection } from './components/BlogSection';
 import { GallerySection } from './components/GallerySection';
 import { MemberProfileCard } from './components/MemberProfileCard';
+import { MemberChatSection } from './components/MemberChatSection';
 import { MarketplaceSection } from './components/MarketplaceSection';
 import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
 import { OrdersTrackingView } from './components/OrdersTrackingView';
@@ -1171,6 +1172,21 @@ export default function App() {
                 prev.map((n) => (n.id === id ? { ...n, read: true } : n))
               );
             }}
+          />
+        )}
+
+        {/* OBROLAN REAL-TIME ANGGOTA */}
+        {activeTab === 'obrolan' && (
+          <MemberChatSection
+            isSignedIn={Boolean(firebaseUser)}
+            currentUserId={firebaseUser?.uid}
+            currentUserName={userProfile?.displayName || firebaseUser?.displayName || firebaseUser?.email || 'Anggota'}
+            members={merchants.map((m) => ({
+              uid: m.ownerId,
+              displayName: m.name,
+              kecamatan: m.kecamatan,
+            }))}
+            onRequireAuth={handleSignIn}
           />
         )}
 

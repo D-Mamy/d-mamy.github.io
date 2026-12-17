@@ -1,9 +1,9 @@
 import React from 'react';
-import { BookOpen, Image, Package, Shield, ShoppingBag, Store, User } from 'lucide-react';
+import { BookOpen, Image, MessageCircle, Package, Shield, ShoppingBag, Store, User } from 'lucide-react';
 import { DMAMY_LOGO } from '../data/sukabumi';
 import type { AppSettings } from '../types/app';
 
-export type ActiveTab = 'beranda' | 'galeri' | 'katalog' | 'pesanan' | 'anggota' | 'admin';
+export type ActiveTab = 'beranda' | 'galeri' | 'obrolan' | 'katalog' | 'pesanan' | 'anggota' | 'admin';
 
 interface TopBarProps {
   activeTab: ActiveTab;
@@ -31,6 +31,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const navItems: { id: ActiveTab; label: string }[] = [
     { id: 'beranda', label: 'Blog & Beranda' },
     { id: 'galeri', label: 'Galeri Karya' },
+    { id: 'obrolan', label: 'Obrolan' },
     ...(settings.enableMarketplace ? [{ id: 'katalog' as ActiveTab, label: 'Marketplace' }] : []),
     ...(settings.enableOrdersTracking ? [{ id: 'pesanan' as ActiveTab, label: 'Pesanan' }] : []),
     { id: 'anggota', label: 'Anggota' },
@@ -41,6 +42,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const mobileTabs: { id: ActiveTab; label: string; icon: React.ReactNode }[] = [
     { id: 'beranda', label: 'Blog', icon: <BookOpen className="w-5 h-5" /> },
     { id: 'galeri', label: 'Galeri', icon: <Image className="w-5 h-5" /> },
+    { id: 'obrolan', label: 'Obrolan', icon: <MessageCircle className="w-5 h-5" /> },
     ...(settings.enableMarketplace
       ? [{ id: 'katalog' as ActiveTab, label: 'Toko', icon: <Store className="w-5 h-5" /> }]
       : []),

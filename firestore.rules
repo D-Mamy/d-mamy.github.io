@@ -538,5 +538,18 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow delete: if isValidId(mediaId) && (isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid));
     }
+
+    // Real-time Member Chat (Community Group & 1-on-1 DM)
+    match /member_messages/{msgId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && incoming().id == msgId
+        && incoming().senderId == request.auth.uid
+        && incoming().roomId is string && incoming().roomId.size() >= 1 && incoming().roomId.size() <= 260
+        && incoming().senderName is string && incoming().senderName.size() >= 1 && incoming().senderName.size() <= 100
+        && incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 1000
+        && incoming().createdAt == request.time;
+      allow delete: if isAdmin() || (isSignedIn() && existing().senderId == request.auth.uid);
+    }
   }
 }

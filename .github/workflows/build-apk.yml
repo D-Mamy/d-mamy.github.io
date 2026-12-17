@@ -25,6 +25,21 @@ jobs:
         run: |
           npx cap add android
           npx --yes @capacitor/assets generate --android --iconBackgroundColor '#6D438E' --splashBackgroundColor '#FAF8FB'
+          python3 -c "
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          perms = [
+            'android.permission.POST_NOTIFICATIONS',
+            'android.permission.WAKE_LOCK',
+            'android.permission.RECEIVE_BOOT_COMPLETED',
+            'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
+            'android.permission.FOREGROUND_SERVICE'
+          ]
+          ins = '\n'.join(f'    <uses-permission android:name=\"{perm}\" />' for perm in perms if perm not in s)
+          if ins:
+            s = s.replace('<application', ins + '\n    <application', 1)
+            open(p, 'w').write(s)
+          "
           npx cap sync android
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
