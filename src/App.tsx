@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
 import { ArrowRight, Camera, LogIn, LogOut, Shield, UserCheck } from 'lucide-react';
 import { ADMIN_EMAIL, auth, googleProvider, testFirestoreConnection } from './firebase';
 import { DMAMY_LOGO, SUKABUMI_CENTER, SUKABUMI_LOCATIONS, type CurrencyCode } from './data/sukabumi';
@@ -176,7 +176,22 @@ export default function App() {
     try {
       await signInWithPopup(auth, googleProvider);
       showToast("Selamat datang di Komunitas D'mamy Crochet!");
-    } catch (error) {
+    } catch (error: unknown) {
+      const code = (error as { code?: string })?.code || '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirErr) {
+          const rMsg = redirErr instanceof Error ? redirErr.message : 'Gagal masuk dengan Google.';
+          setAuthMessage(rMsg);
+          return;
+        }
+      }
       const msg = error instanceof Error ? error.message : 'Gagal masuk dengan Google.';
       setAuthMessage(msg);
     }
