@@ -8,17 +8,16 @@ interface SmartImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   src: string;
 }
 
-export const SmartImage: React.FC<SmartImageProps> = ({ src, ...rest }) => {
-  const [resolvedSrc, setResolvedSrc] = useState<string>(() => {
-    if (src.startsWith('/api/media/') && mediaCache.has(src)) {
-      return mediaCache.get(src)!;
-    }
-    return src;
+export const SmartImage: React.FC<SmartImageProps> = ({ src, className, onError, ...rest }) => {
+  const isFirestoreMedia = src.startsWith('/api/media/');
+  const [resolvedSrc, setResolvedSrc] = useState<string | null>(() => {
+    if (!isFirestoreMedia) return src;
+    return mediaCache.get(src) ?? null;
   });
 
   useEffect(() => {
     let active = true;
-    if (!src.startsWith('/api/media/')) {
+    if (!isFirestoreMedia) {
       setResolvedSrc(src);
       return;
     }
@@ -28,6 +27,7 @@ export const SmartImage: React.FC<SmartImageProps> = ({ src, ...rest }) => {
       return;
     }
 
+    setResolvedSrc(null);
     const mediaId = src.replace('/api/media/', '').trim();
     if (!mediaId) return;
 
@@ -38,14 +38,24 @@ export const SmartImage: React.FC<SmartImageProps> = ({ src, ...rest }) => {
         if (typeof dataUrl === 'string' && dataUrl.length > 0) {
           mediaCache.set(src, dataUrl);
           setResolvedSrc(dataUrl);
+        } else if (onError) {
+          onError({} as React.SyntheticEvent<HTMLImageElement, Event>);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active && onError) {
+          onError({} as React.SyntheticEvent<HTMLImageElement, Event>);
+        }
+      });
 
     return () => {
       active = false;
     };
-  }, [src]);
+  }, [src, isFirestoreMedia]);
 
-  return <img src={resolvedSrc} {...rest} />;
+  if (!resolvedSrc) {
+    return <div className={`animate-pulse bg-neutral-200 ${className || ''}`} />;
+  }
+
+  return <img src={resolvedSrc} className={className} onError={onError} {...rest} />;
 };
