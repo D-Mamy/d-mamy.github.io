@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
-import { getRedirectResult, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  getRedirectResult,
+  onAuthStateChanged,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  updateProfile,
+  type User,
+} from 'firebase/auth';
 import { ArrowRight, Camera, LogIn, LogOut, Shield, UserCheck } from 'lucide-react';
 import { ADMIN_EMAIL, auth, googleProvider, testFirestoreConnection } from './firebase';
 import { DMAMY_LOGO, SUKABUMI_CENTER, SUKABUMI_LOCATIONS, type CurrencyCode } from './data/sukabumi';
@@ -73,6 +84,12 @@ export default function App() {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [authMessage, setAuthMessage] = useState<string | null>(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authName, setAuthName] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
 
   // Progressive Module Visibility (Controlled by Super Admin via Firestore)
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
@@ -179,8 +196,15 @@ export default function App() {
 
   const handleSignIn = async () => {
     setAuthMessage(null);
+    setShowAuthModal(true);
+  };
+
+  const handleGoogleSignIn = async () => {
+    setAuthMessage(null);
+    setAuthBusy(true);
     try {
       await signInWithPopup(auth, googleProvider);
+      setShowAuthModal(false);
       showToast("Selamat datang di Komunitas D'mamy Crochet!");
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code || '';
@@ -193,13 +217,38 @@ export default function App() {
           await signInWithRedirect(auth, googleProvider);
           return;
         } catch (redirErr) {
-          const rMsg = redirErr instanceof Error ? redirErr.message : 'Gagal masuk dengan Google.';
-          setAuthMessage(rMsg);
+          setAuthMessage(redirErr instanceof Error ? redirErr.message : 'Gagal masuk dengan Google.');
           return;
         }
       }
-      const msg = error instanceof Error ? error.message : 'Gagal masuk dengan Google.';
-      setAuthMessage(msg);
+      setAuthMessage(error instanceof Error ? error.message : 'Gagal masuk dengan Google.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleEmailAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthMessage(null);
+    setAuthBusy(true);
+    try {
+      if (authMode === 'register') {
+        const cred = await createUserWithEmailAndPassword(auth, authEmail.trim(), authPassword);
+        if (authName.trim()) {
+          await updateProfile(cred.user, { displayName: authName.trim() });
+        }
+        await sendEmailVerification(cred.user).catch(() => {});
+        setShowAuthModal(false);
+        showToast('Akun dibuat! Cek email untuk verifikasi agar bisa upload karya/blog.');
+      } else {
+        await signInWithEmailAndPassword(auth, authEmail.trim(), authPassword);
+        setShowAuthModal(false);
+        showToast("Selamat datang kembali di D'mamy Crochet!");
+      }
+    } catch (err) {
+      setAuthMessage(err instanceof Error ? err.message : 'Gagal masuk dengan Email.');
+    } finally {
+      setAuthBusy(false);
     }
   };
 
@@ -1218,6 +1267,107 @@ export default function App() {
           onRequireAuth={handleSignIn}
           onCompleteOrder={handleCompleteOrder}
         />
+      )}
+
+      {showAuthModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          onClick={() => setShowAuthModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-md w-full p-6 border border-neutral-200 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-[#1A1421]">
+                {authMode === 'login' ? 'Masuk Anggota D\'mamy' : 'Daftar Anggota Baru'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(false)}
+                className="text-sm text-neutral-500 hover:text-neutral-800 px-2 py-1"
+              >
+                Tutup
+              </button>
+            </div>
+
+            <div className="flex gap-2 bg-neutral-100 p-1 rounded-xl text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => { setAuthMode('login'); setAuthMessage(null); }}
+                className={`flex-1 py-2 rounded-lg ${authMode === 'login' ? 'bg-white text-[#6D438E] shadow-sm' : 'text-neutral-600'}`}
+              >
+                Masuk (Email)
+              </button>
+              <button
+                type="button"
+                onClick={() => { setAuthMode('register'); setAuthMessage(null); }}
+                className={`flex-1 py-2 rounded-lg ${authMode === 'register' ? 'bg-white text-[#6D438E] shadow-sm' : 'text-neutral-600'}`}
+              >
+                Daftar Baru
+              </button>
+            </div>
+
+            {authMessage && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+                {authMessage}
+              </div>
+            )}
+
+            <form onSubmit={handleEmailAuthSubmit} className="space-y-3">
+              {authMode === 'register' && (
+                <input
+                  type="text"
+                  required
+                  value={authName}
+                  onChange={(e) => setAuthName(e.target.value)}
+                  placeholder="Nama Lengkap"
+                  className="w-full px-3.5 py-2.5 text-sm border border-neutral-200 rounded-xl focus:outline-none focus:border-[#6D438E]"
+                />
+              )}
+              <input
+                type="email"
+                required
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                placeholder="Email"
+                className="w-full px-3.5 py-2.5 text-sm border border-neutral-200 rounded-xl focus:outline-none focus:border-[#6D438E]"
+              />
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={authPassword}
+                onChange={(e) => setAuthPassword(e.target.value)}
+                placeholder="Password (min. 6 karakter)"
+                className="w-full px-3.5 py-2.5 text-sm border border-neutral-200 rounded-xl focus:outline-none focus:border-[#6D438E]"
+              />
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="w-full py-2.5 rounded-xl bg-[#6D438E] hover:bg-[#5b3678] text-white text-sm font-semibold disabled:opacity-60"
+              >
+                {authBusy ? 'Memproses...' : authMode === 'login' ? 'Masuk dengan Email' : 'Daftar Sekarang'}
+              </button>
+            </form>
+
+            <div className="relative flex py-1 items-center">
+              <div className="flex-grow border-t border-neutral-200" />
+              <span className="flex-shrink mx-3 text-xs text-neutral-400">atau</span>
+              <div className="flex-grow border-t border-neutral-200" />
+            </div>
+
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={handleGoogleSignIn}
+              className="w-full py-2.5 rounded-xl border border-neutral-300 hover:bg-neutral-50 text-sm font-medium text-neutral-800 flex items-center justify-center gap-2"
+            >
+              <LogIn className="w-4 h-4 text-[#6D438E]" />
+              <span>Masuk dengan Google (Browser / PWA)</span>
+            </button>
+          </div>
+        </div>
       )}
 
       {settings.enableAiChatbot && (
