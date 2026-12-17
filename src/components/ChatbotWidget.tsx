@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { MessageCircle, MessageSquare, Send, X } from 'lucide-react';
 
 interface ChatMessage {
@@ -37,6 +37,8 @@ export const ChatbotWidget: React.FC<ChatbotWidgetProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
@@ -49,7 +51,8 @@ export const ChatbotWidget: React.FC<ChatbotWidgetProps> = ({
   };
 
   const openWhatsApp = (customText?: string) => {
-    const text = (customText || input).trim() ||
+    const text =
+      (customText || input).trim() ||
       `Halo Admin D'mamy Crochet, saya ingin bertanya (Area: ${selectedKecamatan}, Radius: ${maxRadiusKm} km).`;
     const url = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -57,16 +60,45 @@ export const ChatbotWidget: React.FC<ChatbotWidgetProps> = ({
       setMessages((prev) => [
         ...prev,
         { role: 'user', text: input.trim() },
-        { role: 'assistant', text: 'Mengarahkan ke WhatsApp Admin D\'mamy (0852-1049-4548)...' },
+        { role: 'assistant', text: "Mengarahkan ke WhatsApp Admin D'mamy (0852-1049-4548)..." },
       ]);
       setInput('');
     }
   };
 
+  const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: offset.x,
+      origY: offset.y,
+      moved: false,
+    };
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!dragRef.current) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+      dragRef.current.moved = true;
+    }
+    setOffset({ x: dragRef.current.origX + dx, y: dragRef.current.origY + dy });
+  };
+
+  const onPointerUp = () => {
+    const wasMoved = dragRef.current?.moved;
+    dragRef.current = null;
+    if (!wasMoved) {
+      setIsOpen(true);
+    }
+  };
+
   return (
-    <div className="fixed bottom-4 right-4 z-40">
+    <div className="fixed bottom-20 right-4 sm:bottom-5 sm:right-5 z-40">
       {isOpen ? (
-        <div className="w-[330px] sm:w-[370px] bg-white border border-neutral-200 rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[520px]">
+        <div className="w-[320px] sm:w-[370px] bg-white border border-neutral-200 rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[70vh]">
           <div className="bg-[#6D438E] text-white px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <MessageCircle className="w-5 h-5" />
@@ -152,8 +184,11 @@ export const ChatbotWidget: React.FC<ChatbotWidgetProps> = ({
       ) : (
         <button
           type="button"
-          onClick={() => setIsOpen(true)}
-          className="flex items-center gap-2 px-4 py-3 rounded-full bg-[#6D438E] text-white shadow-lg hover:bg-[#5b3678] transition-colors text-xs font-semibold"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`, touchAction: 'none' }}
+          className="flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#6D438E] text-white shadow-lg hover:bg-[#5b3678] transition-colors text-xs font-semibold cursor-grab active:cursor-grabbing"
         >
           <MessageSquare className="w-4 h-4" />
           <span>Chat Admin</span>
